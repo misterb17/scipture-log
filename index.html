@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FBF9F5" id="theme-color-meta">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Scripture Log — Bible Reading Tracker</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Crimson Pro (Serif for Scripture feel) & Inter (Crisp UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config for Custom Fonts & Colors -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Crimson Pro"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: {
+                            light: '#FBF9F5',
+                            card: '#FFFFFF',
+                            subtle: '#F3EFE6',
+                            border: '#E6DFD3',
+                            dark: '#161514',
+                            darkCard: '#201E1C',
+                            darkSubtle: '#2A2724',
+                            darkBorder: '#36322E'
+                        },
+                        ink: {
+                            primary: '#241F1C',
+                            secondary: '#6B6259',
+                            darkPrimary: '#F2EDE4',
+                            darkSecondary: '#A39A8E'
+                        },
+                        burgundy: {
+                            DEFAULT: '#6B2438',
+                            hover: '#541B2B',
+                            light: '#F4E8EC',
+                            dark: '#D47B93',
+                            darkBg: '#381B23'
+                        },
+                        forest: {
+                            DEFAULT: '#2E5A44',
+                            light: '#E8F1EC',
+                            dark: '#6BB891',
+                            darkBg: '#1C3327'
+                        },
+                        gold: {
+                            DEFAULT: '#B58938',
+                            light: '#F9F3E6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom Subtle Tactile Utilities -->
+    <style>
+        /* Prevent pull-to-refresh / overscroll bounce feeling clunky on mobile */
+        html, body {
+            overscroll-behavior-y: contain;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(130, 120, 110, 0.25);
+            border-radius: 9999px;
+        }
+
+        /* Chapter button pop animation */
+        @keyframes chapterPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(0.91); }
+            80% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: chapterPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Smooth view transitions */
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-paper-light text-ink-primary dark:bg-paper-dark dark:text-ink-darkPrimary font-sans antialiased selection:bg-burgundy selection:text-white transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Top Sticky App Bar -->
+    <header class="sticky top-0 z-30 bg-paper-light/90 dark:bg-paper-dark/90 backdrop-blur-md border-b border-paper-border dark:border-paper-darkBorder transition-colors duration-200">
+        <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+            <!-- Left Side: Title or Back Button -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button id="back-btn" onclick="closeBookView()" class="hidden p-2 -ml-2 rounded-xl text-ink-primary dark:text-ink-darkPrimary hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle active:scale-95 transition" aria-label="Back to books">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div class="flex items-center gap-2 truncate">
+                    <span id="header-icon" class="w-7 h-7 rounded-lg bg-burgundy text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </span>
+                    <h1 id="header-title" class="font-serif text-xl font-bold tracking-tight truncate">Scripture Log</h1>
+                </div>
+            </div>
+
+            <!-- Right Side: Dark Mode & Settings/Backup -->
+            <div class="flex items-center gap-1">
+                <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl text-ink-secondary dark:text-ink-darkSecondary hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle active:scale-95 transition" aria-label="Toggle dark mode" title="Toggle Theme">
+                    <!-- Sun Icon (shown in dark mode) -->
+                    <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <!-- Moon Icon (shown in light mode) -->
+                    <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+                <button onclick="openSettingsModal()" class="p-2.5 rounded-xl text-ink-secondary dark:text-ink-darkSecondary hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle active:scale-95 transition" aria-label="Backup and Settings" title="Backup & Data">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Scrollable Container -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 pb-24">
+
+        <!-- ==================== VIEW 1: DASHBOARD & BOOK LIST ==================== -->
+        <div id="home-view" class="space-y-5 fade-in">
+
+            <!-- Overall & Testament Progress Card -->
+            <section class="bg-paper-card dark:bg-paper-darkCard rounded-2xl p-4 sm:p-5 border border-paper-border dark:border-paper-darkBorder shadow-sm">
+                <div class="flex items-end justify-between mb-2">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-ink-secondary dark:text-ink-darkSecondary">Total Progress</span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="overall-percent" class="font-serif text-3xl sm:text-4xl font-bold text-burgundy dark:text-burgundy-dark">0%</span>
+                            <span id="overall-chapters-count" class="text-xs sm:text-sm font-medium text-ink-secondary dark:text-ink-darkSecondary">0 / 1,189 chapters</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="books-completed-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-forest-light text-forest dark:bg-forest-darkBg dark:text-forest-dark">
+                            0 / 66 Books
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Main Progress Bar -->
+                <div class="w-full h-3 bg-paper-subtle dark:bg-paper-darkSubtle rounded-full overflow-hidden mb-4">
+                    <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-burgundy to-gold dark:from-burgundy-dark dark:to-amber-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+
+                <!-- OT & NT Breakdown Grid -->
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-paper-border/70 dark:border-paper-darkBorder/70">
+                    <!-- Old Testament -->
+                    <div class="bg-paper-subtle/70 dark:bg-paper-darkSubtle/60 rounded-xl p-2.5">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-semibold text-ink-primary dark:text-ink-darkPrimary">Old Testament</span>
+                            <span id="ot-percent" class="font-bold text-burgundy dark:text-burgundy-dark">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-paper-border dark:bg-paper-darkBorder rounded-full overflow-hidden mb-1">
+                            <div id="ot-progress-bar" class="h-full bg-burgundy dark:bg-burgundy-dark rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div id="ot-chapters-count" class="text-[11px] text-ink-secondary dark:text-ink-darkSecondary">0 / 929 ch</div>
+                    </div>
+
+                    <!-- New Testament -->
+                    <div class="bg-paper-subtle/70 dark:bg-paper-darkSubtle/60 rounded-xl p-2.5">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-semibold text-ink-primary dark:text-ink-darkPrimary">New Testament</span>
+                            <span id="nt-percent" class="font-bold text-forest dark:text-forest-dark">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-paper-border dark:bg-paper-darkBorder rounded-full overflow-hidden mb-1">
+                            <div id="nt-progress-bar" class="h-full bg-forest dark:bg-forest-dark rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div id="nt-chapters-count" class="text-[11px] text-ink-secondary dark:text-ink-darkSecondary">0 / 260 ch</div>
+                    </div>
+                </div>
+
+                <!-- Continue Reading / Next Unread Quick Action -->
+                <div id="continue-banner" class="mt-3 pt-3 border-t border-paper-border/70 dark:border-paper-darkBorder/70 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] uppercase tracking-wider font-semibold text-ink-secondary dark:text-ink-darkSecondary" id="continue-label">Up Next</p>
+                        <p class="font-serif text-base font-semibold truncate" id="continue-target">Genesis 1</p>
+                    </div>
+                    <button id="continue-btn" onclick="jumpToNextUnread()" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-burgundy hover:bg-burgundy-hover dark:bg-burgundy-dark dark:text-paper-dark text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+                        <span>Open</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Search & Filters Section -->
+            <section class="space-y-2.5">
+                <!-- Search Input -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-ink-secondary dark:text-ink-darkSecondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="Search 66 books (e.g., Psalms, Romans)..." class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-sm placeholder:text-ink-secondary/70 dark:placeholder:text-ink-darkSecondary/70 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-burgundy-dark/40 transition">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-ink-secondary hover:text-ink-primary dark:text-ink-darkSecondary">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Testament Segmented Control -->
+                <div class="grid grid-cols-3 p-1 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle border border-paper-border/60 dark:border-paper-darkBorder/60 text-xs font-semibold">
+                    <button onclick="setTestamentFilter('ALL')" id="tab-ALL" class="py-2 rounded-lg transition shadow-sm bg-paper-card dark:bg-paper-darkCard text-ink-primary dark:text-ink-darkPrimary">
+                        All (66)
+                    </button>
+                    <button onclick="setTestamentFilter('OT')" id="tab-OT" class="py-2 rounded-lg transition text-ink-secondary dark:text-ink-darkSecondary hover:text-ink-primary dark:hover:text-ink-darkPrimary">
+                        Old Test. (39)
+                    </button>
+                    <button onclick="setTestamentFilter('NT')" id="tab-NT" class="py-2 rounded-lg transition text-ink-secondary dark:text-ink-darkSecondary hover:text-ink-primary dark:hover:text-ink-darkPrimary">
+                        New Test. (27)
+                    </button>
+                </div>
+
+                <!-- Status Filter Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    <button onclick="setStatusFilter('ALL')" id="status-ALL" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-burgundy text-white dark:bg-burgundy-dark dark:text-paper-dark">
+                        All Books
+                    </button>
+                    <button onclick="setStatusFilter('IN_PROGRESS')" id="status-IN_PROGRESS" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-ink-secondary dark:text-ink-darkSecondary">
+                        In Progress
+                    </button>
+                    <button onclick="setStatusFilter('UNREAD')" id="status-UNREAD" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-ink-secondary dark:text-ink-darkSecondary">
+                        Unread
+                    </button>
+                    <button onclick="setStatusFilter('COMPLETED')" id="status-COMPLETED" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-ink-secondary dark:text-ink-darkSecondary">
+                        Completed
+                    </button>
+                </div>
+            </section>
+
+            <!-- Books List Container -->
+            <section id="books-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Dynamically populated by JS -->
+            </section>
+
+            <!-- Empty State when Search/Filter finds nothing -->
+            <div id="empty-state" class="hidden text-center py-12 px-4 bg-paper-card dark:bg-paper-darkCard rounded-2xl border border-paper-border dark:border-paper-darkBorder">
+                <p class="font-serif text-lg font-semibold mb-1">No books found</p>
+                <p class="text-xs text-ink-secondary dark:text-ink-darkSecondary mb-4">Try adjusting your search term or status filter.</p>
+                <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-xs font-semibold hover:opacity-80 transition">
+                    Reset Filters
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: CHAPTER GRID VIEW ==================== -->
+        <div id="book-detail-view" class="hidden space-y-4 fade-in">
+            
+            <!-- Book Summary Card -->
+            <div class="bg-paper-card dark:bg-paper-darkCard rounded-2xl p-4 sm:p-5 border border-paper-border dark:border-paper-darkBorder shadow-sm">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div>
+                        <span id="detail-testament-tag" class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-paper-subtle dark:bg-paper-darkSubtle text-ink-secondary dark:text-ink-darkSecondary mb-1">
+                            Old Testament
+                        </span>
+                        <h2 id="detail-book-name" class="font-serif text-2xl sm:text-3xl font-bold leading-tight">Genesis</h2>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="detail-fraction" class="font-serif text-xl font-bold text-burgundy dark:text-burgundy-dark">0 / 50</span>
+                        <p id="detail-percent" class="text-xs text-ink-secondary dark:text-ink-darkSecondary">0% complete</p>
+                    </div>
+                </div>
+
+                <!-- Book Progress Bar -->
+                <div class="w-full h-2.5 bg-paper-subtle dark:bg-paper-darkSubtle rounded-full overflow-hidden mb-4">
+                    <div id="detail-progress-bar" class="h-full bg-forest dark:bg-forest-dark rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Quick Bulk Actions -->
+                <div class="flex items-center gap-2">
+                    <button id="mark-all-btn" onclick="markAllInBook()" class="flex-1 py-2.5 px-3 rounded-xl bg-forest text-white dark:bg-forest-dark dark:text-paper-dark text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Mark All Read</span>
+                    </button>
+                    <button id="clear-book-btn" onclick="promptClearBook()" class="py-2.5 px-3.5 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-ink-secondary dark:text-ink-darkSecondary hover:text-red-600 dark:hover:text-red-400 text-xs font-semibold active:scale-95 transition">
+                        Clear Book
+                    </button>
+                </div>
+            </div>
+
+            <!-- Instruction Hint -->
+            <div class="flex items-center justify-between px-1 text-xs text-ink-secondary dark:text-ink-darkSecondary">
+                <span>Tap a chapter to check it off</span>
+                <span id="detail-remaining-text">50 remaining</span>
+            </div>
+
+            <!-- Touch-Friendly Chapter Grid -->
+            <div id="chapters-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
+                <!-- Chapter buttons injected via JS -->
+            </div>
+
+            <!-- Previous / Next Book Navigation Footer -->
+            <div class="pt-4 flex items-center justify-between gap-3">
+                <button id="prev-book-btn" onclick="navigateBook(-1)" class="flex-1 py-3 px-4 rounded-xl bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-40">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span id="prev-book-label" class="truncate">Previous</span>
+                </button>
+                <button id="next-book-btn" onclick="navigateBook(1)" class="flex-1 py-3 px-4 rounded-xl bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-40">
+                    <span id="next-book-label" class="truncate">Next</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== CUSTOM CONFIRMATION MODAL (No native confirm/alert!) ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 fade-in">
+        <div class="bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder rounded-2xl max-w-sm w-full p-5 shadow-xl">
+            <h3 id="confirm-title" class="font-serif text-xl font-bold mb-1.5">Clear Progress?</h3>
+            <p id="confirm-message" class="text-sm text-ink-secondary dark:text-ink-darkSecondary mb-5">Are you sure you want to uncheck all chapters in this book?</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-xs font-semibold active:scale-95 transition">
+                    Cancel
+                </button>
+                <button id="confirm-action-btn" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS & DATA BACKUP MODAL ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 fade-in">
+        <div class="bg-paper-card dark:bg-paper-darkCard border-t sm:border border-paper-border dark:border-paper-darkBorder rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-serif text-xl font-bold">Data & Backup</h3>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-ink-secondary dark:text-ink-darkSecondary active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-ink-secondary dark:text-ink-darkSecondary mb-4 leading-relaxed">
+                Your reading progress is saved automatically on this device. Export a backup below to transfer your progress or keep a safe copy.
+            </p>
+
+            <!-- Export / Copy Actions -->
+            <div class="space-y-3 mb-5">
+                <div class="flex gap-2">
+                    <button onclick="downloadBackupJSON()" class="flex-1 py-2.5 px-3 rounded-xl bg-burgundy text-white dark:bg-burgundy-dark dark:text-paper-dark text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Download JSON</span>
+                    </button>
+                    <button onclick="copyBackupJSON()" class="flex-1 py-2.5 px-3 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-ink-primary dark:text-ink-darkPrimary text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        <span>Copy Backup</span>
+                    </button>
+                </div>
+
+                <!-- Import Area -->
+                <div class="pt-3 border-t border-paper-border dark:border-paper-darkBorder">
+                    <label class="block text-xs font-semibold mb-1.5">Restore from Backup (Paste JSON or Upload)</label>
+                    <textarea id="import-textarea" rows="3" placeholder='Paste backup JSON here...' class="w-full p-2.5 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle border border-paper-border dark:border-paper-darkBorder text-xs font-mono focus:outline-none focus:ring-2 focus:ring-burgundy/40 mb-2"></textarea>
+                    <div class="flex gap-2">
+                        <button onclick="importFromText()" class="flex-1 py-2.5 px-3 rounded-xl bg-forest text-white dark:bg-forest-dark dark:text-paper-dark text-xs font-semibold active:scale-95 transition">
+                            Restore Pasted JSON
+                        </button>
+                        <label class="py-2.5 px-3 rounded-xl bg-paper-subtle dark:bg-paper-darkSubtle text-xs font-semibold cursor-pointer flex items-center justify-center active:scale-95 transition">
+                            <span>Upload File</span>
+                            <input type="file" accept=".json" onchange="importFromFile(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add to Home Screen Tip -->
+            <div class="p-3 rounded-xl bg-gold-light/70 dark:bg-paper-darkSubtle border border-gold/20 text-xs text-ink-primary dark:text-ink-darkSecondary mb-4">
+                <span class="font-semibold text-gold">Android Tip:</span> Tap Chrome's <span class="font-semibold">⋮ menu</span> and select <span class="font-semibold">"Add to Home screen"</span> to install this tracker like an app.
+            </div>
+
+            <!-- Danger Zone: Reset All -->
+            <div class="pt-3 border-t border-paper-border dark:border-paper-darkBorder flex items-center justify-between">
+                <span class="text-xs text-ink-secondary dark:text-ink-darkSecondary">Start completely fresh?</span>
+                <button onclick="promptResetAll()" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition">
+                    Reset All Progress
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Pill -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+        <div id="toast-content" class="px-4 py-2.5 rounded-full bg-ink-primary dark:bg-paper-darkCard text-white dark:text-ink-darkPrimary border border-transparent dark:border-paper-darkBorder text-xs font-medium shadow-lg flex items-center gap-2 whitespace-nowrap">
+            <span id="toast-msg">Saved</span>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        /**
+         * Complete 66-Book Protestant Canon Dataset
+         * Old Testament: 39 books (929 chapters)
+         * New Testament: 27 books (260 chapters)
+         * Total: 66 books (1,189 chapters)
+         */
+        const BIBLE_BOOKS = [
+            // OLD TESTAMENT (39)
+            { id: 'gen', name: 'Genesis', testament: 'OT', chapters: 50 },
+            { id: 'exo', name: 'Exodus', testament: 'OT', chapters: 40 },
+            { id: 'lev', name: 'Leviticus', testament: 'OT', chapters: 27 },
+            { id: 'num', name: 'Numbers', testament: 'OT', chapters: 36 },
+            { id: 'deu', name: 'Deuteronomy', testament: 'OT', chapters: 34 },
+            { id: 'jos', name: 'Joshua', testament: 'OT', chapters: 24 },
+            { id: 'jdg', name: 'Judges', testament: 'OT', chapters: 21 },
+            { id: 'rut', name: 'Ruth', testament: 'OT', chapters: 4 },
+            { id: '1sa', name: '1 Samuel', testament: 'OT', chapters: 31 },
+            { id: '2sa', name: '2 Samuel', testament: 'OT', chapters: 24 },
+            { id: '1ki', name: '1 Kings', testament: 'OT', chapters: 22 },
+            { id: '2ki', name: '2 Kings', testament: 'OT', chapters: 25 },
+            { id: '1ch', name: '1 Chronicles', testament: 'OT', chapters: 29 },
+            { id: '2ch', name: '2 Chronicles', testament: 'OT', chapters: 36 },
+            { id: 'ezr', name: 'Ezra', testament: 'OT', chapters: 10 },
+            { id: 'neh', name: 'Nehemiah', testament: 'OT', chapters: 13 },
+            { id: 'est', name: 'Esther', testament: 'OT', chapters: 10 },
+            { id: 'job', name: 'Job', testament: 'OT', chapters: 42 },
+            { id: 'psa', name: 'Psalms', testament: 'OT', chapters: 150 },
+            { id: 'pro', name: 'Proverbs', testament: 'OT', chapters: 31 },
+            { id: 'ecc', name: 'Ecclesiastes', testament: 'OT', chapters: 12 },
+            { id: 'sng', name: 'Song of Solomon', testament: 'OT', chapters: 8 },
+            { id: 'isa', name: 'Isaiah', testament: 'OT', chapters: 66 },
+            { id: 'jer', name: 'Jeremiah', testament: 'OT', chapters: 52 },
+            { id: 'lam', name: 'Lamentations', testament: 'OT', chapters: 5 },
+            { id: 'ezk', name: 'Ezekiel', testament: 'OT', chapters: 48 },
+            { id: 'dan', name: 'Daniel', testament: 'OT', chapters: 12 },
+            { id: 'hos', name: 'Hosea', testament: 'OT', chapters: 14 },
+            { id: 'jol', name: 'Joel', testament: 'OT', chapters: 3 },
+            { id: 'amo', name: 'Amos', testament: 'OT', chapters: 9 },
+            { id: 'oba', name: 'Obadiah', testament: 'OT', chapters: 1 },
+            { id: 'jon', name: 'Jonah', testament: 'OT', chapters: 4 },
+            { id: 'mic', name: 'Micah', testament: 'OT', chapters: 7 },
+            { id: 'nam', name: 'Nahum', testament: 'OT', chapters: 3 },
+            { id: 'hab', name: 'Habakkuk', testament: 'OT', chapters: 3 },
+            { id: 'zep', name: 'Zephaniah', testament: 'OT', chapters: 3 },
+            { id: 'hag', name: 'Haggai', testament: 'OT', chapters: 2 },
+            { id: 'zec', name: 'Zechariah', testament: 'OT', chapters: 14 },
+            { id: 'mal', name: 'Malachi', testament: 'OT', chapters: 4 },
+
+            // NEW TESTAMENT (27)
+            { id: 'mat', name: 'Matthew', testament: 'NT', chapters: 28 },
+            { id: 'mrk', name: 'Mark', testament: 'NT', chapters: 16 },
+            { id: 'luk', name: 'Luke', testament: 'NT', chapters: 24 },
+            { id: 'jhn', name: 'John', testament: 'NT', chapters: 21 },
+            { id: 'act', name: 'Acts', testament: 'NT', chapters: 28 },
+            { id: 'rom', name: 'Romans', testament: 'NT', chapters: 16 },
+            { id: '1co', name: '1 Corinthians', testament: 'NT', chapters: 16 },
+            { id: '2co', name: '2 Corinthians', testament: 'NT', chapters: 13 },
+            { id: 'gal', name: 'Galatians', testament: 'NT', chapters: 6 },
+            { id: 'eph', name: 'Ephesians', testament: 'NT', chapters: 6 },
+            { id: 'php', name: 'Philippians', testament: 'NT', chapters: 4 },
+            { id: 'col', name: 'Colossians', testament: 'NT', chapters: 4 },
+            { id: '1th', name: '1 Thessalonians', testament: 'NT', chapters: 5 },
+            { id: '2th', name: '2 Thessalonians', testament: 'NT', chapters: 3 },
+            { id: '1ti', name: '1 Timothy', testament: 'NT', chapters: 6 },
+            { id: '2ti', name: '2 Timothy', testament: 'NT', chapters: 4 },
+            { id: 'tit', name: 'Titus', testament: 'NT', chapters: 3 },
+            { id: 'phm', name: 'Philemon', testament: 'NT', chapters: 1 },
+            { id: 'heb', name: 'Hebrews', testament: 'NT', chapters: 13 },
+            { id: 'jas', name: 'James', testament: 'NT', chapters: 5 },
+            { id: '1pe', name: '1 Peter', testament: 'NT', chapters: 5 },
+            { id: '2pe', name: '2 Peter', testament: 'NT', chapters: 3 },
+            { id: '1jn', name: '1 John', testament: 'NT', chapters: 5 },
+            { id: '2jn', name: '2 John', testament: 'NT', chapters: 1 },
+            { id: '3jn', name: '3 John', testament: 'NT', chapters: 1 },
+            { id: 'jud', name: 'Jude', testament: 'NT', chapters: 1 },
+            { id: 'rev', name: 'Revelation', testament: 'NT', chapters: 22 }
+        ];
+
+        const TOTAL_CHAPTERS = 1189;
+        const OT_TOTAL_CHAPTERS = 929;
+        const NT_TOTAL_CHAPTERS = 260;
+        const STORAGE_KEY = 'scripture_log_progress_v1';
+        const THEME_KEY = 'scripture_log_theme_v1';
+
+        // Application State
+        let state = {
+            readMap: {},         // e.g. { "gen": [1, 2, 3], "jhn": [1] }
+            lastRead: null,      // e.g. { bookId: "gen", chapter: 3 }
+            testamentFilter: 'ALL',
+            statusFilter: 'ALL',
+            searchQuery: '',
+            activeBookId: null
+        };
+
+        let toastTimeout = null;
+
+        /**
+         * Initialize App on Load
+         */
+        function initApp() {
+            loadTheme();
+            loadProgress();
+            updateDashboardStats();
+            renderBooksList();
+        }
+
+        /**
+         * Theme Management (Light / Dark Mode)
+         */
+        function loadTheme() {
+            try {
+                const savedTheme = localStorage.getItem(THEME_KEY);
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                    document.getElementById('theme-color-meta').setAttribute('content', '#161514');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    document.getElementById('theme-color-meta').setAttribute('content', '#FBF9F5');
+                }
+            } catch (e) {
+                console.warn('Theme load error:', e);
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+                document.getElementById('theme-color-meta').setAttribute('content', isDark ? '#161514' : '#FBF9F5');
+            } catch (e) {
+                console.warn('Theme save error:', e);
+            }
+        }
+
+        /**
+         * Persistence via localStorage
+         */
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.readMap === 'object') {
+                        state.readMap = parsed.readMap || {};
+                        state.lastRead = parsed.lastRead || null;
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load progress from localStorage:', e);
+                showToast('Could not load saved data');
+            }
+        }
+
+        function saveProgress() {
+            try {
+                const payload = {
+                    readMap: state.readMap,
+                    lastRead: state.lastRead,
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                console.error('Failed to save progress:', e);
+                showToast('Warning: Storage full or disabled');
+            }
+        }
+
+        /**
+         * Calculate Progress & Update Dashboard
+         */
+        function updateDashboardStats() {
+            let totalRead = 0;
+            let otRead = 0;
+            let ntRead = 0;
+            let booksCompleted = 0;
+
+            BIBLE_BOOKS.forEach(book => {
+                const readChapters = state.readMap[book.id] || [];
+                const count = readChapters.length;
+                totalRead += count;
+                if (book.testament === 'OT') otRead += count;
+                if (book.testament === 'NT') ntRead += count;
+                if (count === book.chapters) booksCompleted++;
+            });
+
+            // Format percentages nicely
+            const overallPct = ((totalRead / TOTAL_CHAPTERS) * 100);
+            const overallPctText = overallPct === 0 ? '0%' : (overallPct < 1 ? overallPct.toFixed(1) + '%' : Math.round(overallPct) + '%');
+            const otPct = Math.round((otRead / OT_TOTAL_CHAPTERS) * 100);
+            const ntPct = Math.round((ntRead / NT_TOTAL_CHAPTERS) * 100);
+
+            // Update DOM elements
+            document.getElementById('overall-percent').textContent = overallPctText;
+            document.getElementById('overall-chapters-count').textContent = `${totalRead.toLocaleString()} / 1,189 chapters`;
+            document.getElementById('overall-progress-bar').style.width = `${overallPct}%`;
+            document.getElementById('books-completed-badge').textContent = `${booksCompleted} / 66 Books`;
+
+            document.getElementById('ot-percent').textContent = `${otPct}%`;
+            document.getElementById('ot-progress-bar').style.width = `${otPct}%`;
+            document.getElementById('ot-chapters-count').textContent = `${otRead} / ${OT_TOTAL_CHAPTERS} ch`;
+
+            document.getElementById('nt-percent').textContent = `${ntPct}%`;
+            document.getElementById('nt-progress-bar').style.width = `${ntPct}%`;
+            document.getElementById('nt-chapters-count').textContent = `${ntRead} / ${NT_TOTAL_CHAPTERS} ch`;
+
+            updateContinueBanner();
+        }
+
+        /**
+         * Determine "Up Next" / "Continue Reading" Target
+         */
+        function getNextUnreadTarget() {
+            // 1. If user recently read a chapter, look for the next unread chapter in that book first
+            if (state.lastRead && state.lastRead.bookId) {
+                const lastBookIdx = BIBLE_BOOKS.findIndex(b => b.id === state.lastRead.bookId);
+                if (lastBookIdx !== -1) {
+                    const book = BIBLE_BOOKS[lastBookIdx];
+                    const readSet = new Set(state.readMap[book.id] || []);
+                    // Check chapters after lastRead.chapter in same book
+                    for (let c = state.lastRead.chapter + 1; c <= book.chapters; c++) {
+                        if (!readSet.has(c)) return { book, chapter: c, isContinuation: true };
+                    }
+                    // Check any earlier unread chapter in same book
+                    for (let c = 1; c <= book.chapters; c++) {
+                        if (!readSet.has(c)) return { book, chapter: c, isContinuation: true };
+                    }
+                    // If current book is finished, look at subsequent books
+                    for (let i = lastBookIdx + 1; i < BIBLE_BOOKS.length; i++) {
+                        const nextB = BIBLE_BOOKS[i];
+                        const nextSet = new Set(state.readMap[nextB.id] || []);
+                        for (let c = 1; c <= nextB.chapters; c++) {
+                            if (!nextSet.has(c)) return { book: nextB, chapter: c, isContinuation: true };
+                        }
+                    }
+                }
+            }
+
+            // 2. Fallback: find first unread chapter from Genesis 1 onward
+            for (const book of BIBLE_BOOKS) {
+                const readSet = new Set(state.readMap[book.id] || []);
+                for (let c = 1; c <= book.chapters; c++) {
+                    if (!readSet.has(c)) {
+                        return { book, chapter: c, isContinuation: false };
+                    }
+                }
+            }
+
+            return null; // Entire Bible completed!
+        }
+
+        function updateContinueBanner() {
+            const target = getNextUnreadTarget();
+            const labelEl = document.getElementById('continue-label');
+            const targetEl = document.getElementById('continue-target');
+            const btnEl = document.getElementById('continue-btn');
+
+            if (!target) {
+                labelEl.textContent = 'Congratulations!';
+                targetEl.textContent = 'All 1,189 Chapters Completed';
+                btnEl.classList.add('hidden');
+            } else {
+                btnEl.classList.remove('hidden');
+                labelEl.textContent = target.isContinuation ? 'Continue Reading' : 'Start Reading';
+                targetEl.textContent = `${target.book.name} ${target.chapter}`;
+            }
+        }
+
+        function jumpToNextUnread() {
+            const target = getNextUnreadTarget();
+            if (target) {
+                openBookView(target.book.id, target.chapter);
+            }
+        }
+
+        /**
+         * Filtering & Search Controls
+         */
+        function setTestamentFilter(filter) {
+            state.testamentFilter = filter;
+            ['ALL', 'OT', 'NT'].forEach(tab => {
+                const el = document.getElementById(`tab-${tab}`);
+                if (tab === filter) {
+                    el.className = 'py-2 rounded-lg transition shadow-sm bg-paper-card dark:bg-paper-darkCard text-ink-primary dark:text-ink-darkPrimary';
+                } else {
+                    el.className = 'py-2 rounded-lg transition text-ink-secondary dark:text-ink-darkSecondary hover:text-ink-primary dark:hover:text-ink-darkPrimary';
+                }
+            });
+            renderBooksList();
+        }
+
+        function setStatusFilter(status) {
+            state.statusFilter = status;
+            ['ALL', 'IN_PROGRESS', 'UNREAD', 'COMPLETED'].forEach(st => {
+                const el = document.getElementById(`status-${st}`);
+                if (st === status) {
+                    el.className = 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-burgundy text-white dark:bg-burgundy-dark dark:text-paper-dark';
+                } else {
+                    el.className = 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition bg-paper-card dark:bg-paper-darkCard border border-paper-border dark:border-paper-darkBorder text-ink-secondary dark:text-ink-darkSecondary';
+                }
+            });
+            renderBooksList();
+        }
+
+        function handleSearch(val) {
+            state.searchQuery = val.trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (state.searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderBooksList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        function resetFilters() {
+            clearSearch();
+            setTestamentFilter('ALL');
+            setStatusFilter('ALL');
+        }
+
+        /**
+         * Render Filtered Book Cards
+         */
+        function renderBooksList() {
+            const container = document.getElementById('books-list');
+            const emptyState = document.getElementById('empty-state');
+
+            const filtered = BIBLE_BOOKS.filter(book => {
+                // Testament filter
+                if (state.testamentFilter !== 'ALL' && book.testament !== state.testamentFilter) {
+                    return false;
+                }
+                // Search filter
+                if (state.searchQuery && !book.name.toLowerCase().includes(state.searchQuery)) {
+                    return false;
+                }
+                // Status filter
+                const readCount = (state.readMap[book.id] || []).length;
+                if (state.statusFilter === 'COMPLETED' && readCount !== book.chapters) return false;
+                if (state.statusFilter === 'UNREAD' && readCount !== 0) return false;
+                if (state.statusFilter === 'IN_PROGRESS' && (readCount === 0 || readCount === book.chapters)) return false;
+
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.innerHTML = filtered.map(book => {
+                const readCount = (state.readMap[book.id] || []).length;
+                const pct = Math.round((readCount / book.chapters) * 100);
+                const isComplete = readCount === book.chapters;
+                const isStarted = readCount > 0 && !isComplete;
+
+                return `
+                    <button onclick="openBookView('${book.id}')" class="text-left bg-paper-card dark:bg-paper-darkCard hover:border-burgundy/40 dark:hover:border-burgundy-dark/40 active:scale-[0.98] transition-all rounded-2xl p-3.5 border ${isComplete ? 'border-forest/40 dark:border-forest-dark/40' : 'border-paper-border dark:border-paper-darkBorder'} shadow-2xs flex flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2 w-full">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-serif text-lg font-bold truncate ${isComplete ? 'text-forest dark:text-forest-dark' : ''}">${book.name}</span>
+                                </div>
+                                <span class="text-[11px] text-ink-secondary dark:text-ink-darkSecondary">${book.testament === 'OT' ? 'Old Testament' : 'New Testament'}</span>
+                            </div>
+                            <div class="shrink-0 flex items-center gap-1.5">
+                                ${isComplete ? `
+                                    <span class="w-6 h-6 rounded-full bg-forest-light dark:bg-forest-darkBg text-forest dark:text-forest-dark flex items-center justify-center" title="Completed">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </span>
+                                ` : `
+                                    <span class="text-xs font-semibold ${isStarted ? 'text-burgundy dark:text-burgundy-dark' : 'text-ink-secondary dark:text-ink-darkSecondary'}">
+                                        ${readCount}/${book.chapters}
+                                    </span>
+                                `}
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-paper-subtle dark:bg-paper-darkSubtle rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300 ${isComplete ? 'bg-forest dark:bg-forest-dark' : 'bg-burgundy dark:bg-burgundy-dark'}" style="width: ${pct}%"></div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Book Detail & Chapter Grid View
+         */
+        function openBookView(bookId, highlightChapter = null) {
+            const book = BIBLE_BOOKS.find(b => b.id === bookId);
+            if (!book) return;
+
+            state.activeBookId = bookId;
+
+            // Toggle Header & Views
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('book-detail-view').classList.remove('hidden');
+            document.getElementById('back-btn').classList.remove('hidden');
+            document.getElementById('header-icon').classList.add('hidden');
+            document.getElementById('header-title').textContent = book.name;
+
+            renderBookDetail(highlightChapter);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeBookView() {
+            state.activeBookId = null;
+
+            document.getElementById('book-detail-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('back-btn').classList.add('hidden');
+            document.getElementById('header-icon').classList.remove('hidden');
+            document.getElementById('header-title').textContent = 'Scripture Log';
+
+            updateDashboardStats();
+            renderBooksList();
+        }
+
+        function renderBookDetail(highlightChapter = null) {
+            const bookIndex = BIBLE_BOOKS.findIndex(b => b.id === state.activeBookId);
+            const book = BIBLE_BOOKS[bookIndex];
+            if (!book) return;
+
+            const readChapters = new Set(state.readMap[book.id] || []);
+            const readCount = readChapters.size;
+            const pct = Math.round((readCount / book.chapters) * 100);
+            const remaining = book.chapters - readCount;
+
+            // Update Metadata Header
+            document.getElementById('detail-testament-tag').textContent = book.testament === 'OT' ? 'Old Testament' : 'New Testament';
+            document.getElementById('detail-book-name').textContent = book.name;
+            document.getElementById('detail-fraction').textContent = `${readCount} / ${book.chapters}`;
+            document.getElementById('detail-percent').textContent = `${pct}% complete`;
+            document.getElementById('detail-progress-bar').style.width = `${pct}%`;
+            document.getElementById('detail-remaining-text').textContent = remaining === 0 ? 'Book completed!' : `${remaining} remaining`;
+
+            // Toggle "Mark All Read" button visibility if already 100%
+            const markAllBtn = document.getElementById('mark-all-btn');
+            if (remaining === 0) {
+                markAllBtn.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                markAllBtn.classList.remove('opacity-50', 'pointer-events-none');
+            }
+
+            // Render Chapter Buttons
+            const grid = document.getElementById('chapters-grid');
+            let html = '';
+            for (let c = 1; c <= book.chapters; c++) {
+                const isRead = readChapters.has(c);
+                const isNextHint = highlightChapter === c && !isRead;
+                html += `
+                    <button
+                        id="ch-btn-${c}"
+                        onclick="toggleChapter('${book.id}', ${c})"
+                        aria-pressed="${isRead}"
+                        class="relative aspect-square rounded-2xl font-serif text-lg sm:text-xl font-bold flex flex-col items-center justify-center transition-all select-none active:scale-90
+                        ${isRead
+                            ? 'bg-forest text-white dark:bg-forest-dark dark:text-paper-dark shadow-sm'
+                            : isNextHint
+                                ? 'bg-burgundy-light dark:bg-burgundy-darkBg text-burgundy dark:text-burgundy-dark border-2 border-burgundy dark:border-burgundy-dark'
+                                : 'bg-paper-card dark:bg-paper-darkCard text-ink-primary dark:text-ink-darkPrimary border border-paper-border dark:border-paper-darkBorder hover:border-burgundy/50 dark:hover:border-burgundy-dark/50'
+                        }"
+                    >
+                        <span>${c}</span>
+                        ${isRead ? `
+                            <svg class="w-3.5 h-3.5 mt-0.5 opacity-90" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        ` : ''}
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+
+            // Update Prev / Next Book Buttons
+            const prevBtn = document.getElementById('prev-book-btn');
+            const nextBtn = document.getElementById('next-book-btn');
+
+            if (bookIndex > 0) {
+                prevBtn.disabled = false;
+                document.getElementById('prev-book-label').textContent = BIBLE_BOOKS[bookIndex - 1].name;
+            } else {
+                prevBtn.disabled = true;
+                document.getElementById('prev-book-label').textContent = 'Start';
+            }
+
+            if (bookIndex < BIBLE_BOOKS.length - 1) {
+                nextBtn.disabled = false;
+                document.getElementById('next-book-label').textContent = BIBLE_BOOKS[bookIndex + 1].name;
+            } else {
+                nextBtn.disabled = true;
+                document.getElementById('next-book-label').textContent = 'End';
+            }
+        }
+
+        /**
+         * Toggle Individual Chapter Status
+         */
+        function toggleChapter(bookId, chapterNum) {
+            if (!state.readMap[bookId]) {
+                state.readMap[bookId] = [];
+            }
+
+            const idx = state.readMap[bookId].indexOf(chapterNum);
+            let markedRead = false;
+
+            if (idx === -1) {
+                state.readMap[bookId].push(chapterNum);
+                state.readMap[bookId].sort((a, b) => a - b);
+                state.lastRead = { bookId, chapter: chapterNum };
+                markedRead = true;
+            } else {
+                state.readMap[bookId].splice(idx, 1);
+                if (state.readMap[bookId].length === 0) {
+                    delete state.readMap[bookId];
+                }
+            }
+
+            // Subtle haptic vibration on supported Android devices
+            if (navigator.vibrate) {
+                navigator.vibrate(markedRead ? 15 : 8);
+            }
+
+            saveProgress();
+            renderBookDetail();
+
+            // Trigger pop animation on tapped button
+            const btn = document.getElementById(`ch-btn-${chapterNum}`);
+            if (btn) {
+                btn.classList.remove('animate-pop');
+                void btn.offsetWidth; // trigger reflow
+                btn.classList.add('animate-pop');
+            }
+
+            // Check if user just completed the entire book
+            const book = BIBLE_BOOKS.find(b => b.id === bookId);
+            if (markedRead && book && (state.readMap[bookId] || []).length === book.chapters) {
+                showToast(`Completed ${book.name}!`);
+            }
+        }
+
+        /**
+         * Bulk Book Actions
+         */
+        function markAllInBook() {
+            const book = BIBLE_BOOKS.find(b => b.id === state.activeBookId);
+            if (!book) return;
+
+            const allChapters = Array.from({ length: book.chapters }, (_, i) => i + 1);
+            state.readMap[book.id] = allChapters;
+            state.lastRead = { bookId: book.id, chapter: book.chapters };
+
+            saveProgress();
+            renderBookDetail();
+            showToast(`Marked all ${book.chapters} chapters of ${book.name} read`);
+        }
+
+        function promptClearBook() {
+            const book = BIBLE_BOOKS.find(b => b.id === state.activeBookId);
+            if (!book) return;
+            const currentCount = (state.readMap[book.id] || []).length;
+            if (currentCount === 0) {
+                showToast(`${book.name} is already unread`);
+                return;
+            }
+
+            openConfirmModal(
+                `Clear ${book.name}?`,
+                `This will uncheck all ${currentCount} read chapter${currentCount === 1 ? '' : 's'} in ${book.name}.`,
+                () => {
+                    delete state.readMap[book.id];
+                    if (state.lastRead && state.lastRead.bookId === book.id) {
+                        state.lastRead = null;
+                    }
+                    saveProgress();
+                    renderBookDetail();
+                    showToast(`Cleared ${book.name}`);
+                }
+            );
+        }
+
+        function navigateBook(delta) {
+            const currentIndex = BIBLE_BOOKS.findIndex(b => b.id === state.activeBookId);
+            const targetIndex = currentIndex + delta;
+            if (targetIndex >= 0 && targetIndex < BIBLE_BOOKS.length) {
+                openBookView(BIBLE_BOOKS[targetIndex].id);
+            }
+        }
+
+        /**
+         * Custom Confirmation Modal Helpers
+         */
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const actionBtn = document.getElementById('confirm-action-btn');
+            actionBtn.onclick = () => {
+                closeConfirmModal();
+                onConfirm();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        /**
+         * Settings, Backup Export / Import & Reset
+         */
+        function openSettingsModal() {
+            document.getElementById('import-textarea').value = '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function getBackupPayloadString() {
+            return JSON.stringify({
+                app: 'ScriptureLog',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                readMap: state.readMap,
+                lastRead: state.lastRead
+            }, null, 2);
+        }
+
+        function downloadBackupJSON() {
+            try {
+                const dataStr = getBackupPayloadString();
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `bible-reading-backup-${dateStamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Backup file downloaded');
+            } catch (e) {
+                showToast('Download failed');
+            }
+        }
+
+        function copyBackupJSON() {
+            const text = getBackupPayloadString();
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Backup JSON copied to clipboard');
+            } catch (err) {
+                showToast('Unable to copy automatically');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function applyImportedData(rawJson) {
+            try {
+                const parsed = JSON.parse(rawJson);
+                if (!parsed || typeof parsed.readMap !== 'object') {
+                    throw new Error('Invalid format');
+                }
+
+                // Sanitize imported map against valid Bible books and chapter bounds
+                const cleanMap = {};
+                BIBLE_BOOKS.forEach(book => {
+                    if (Array.isArray(parsed.readMap[book.id])) {
+                        const validChapters = [...new Set(
+                            parsed.readMap[book.id]
+                                .map(Number)
+                                .filter(n => Number.isInteger(n) && n >= 1 && n <= book.chapters)
+                        )].sort((a, b) => a - b);
+
+                        if (validChapters.length > 0) {
+                            cleanMap[book.id] = validChapters;
+                        }
+                    }
+                });
+
+                state.readMap = cleanMap;
+                state.lastRead = parsed.lastRead || null;
+                saveProgress();
+
+                if (state.activeBookId) {
+                    renderBookDetail();
+                } else {
+                    updateDashboardStats();
+                    renderBooksList();
+                }
+
+                closeSettingsModal();
+                showToast('Progress restored successfully!');
+            } catch (e) {
+                showToast('Invalid backup JSON format');
+            }
+        }
+
+        function importFromText() {
+            const val = document.getElementById('import-textarea').value.trim();
+            if (!val) {
+                showToast('Paste backup JSON first');
+                return;
+            }
+            applyImportedData(val);
+        }
+
+        function importFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                applyImportedData(e.target.result);
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function promptResetAll() {
+            closeSettingsModal();
+            openConfirmModal(
+                'Reset All Progress?',
+                'This will permanently erase all checked chapters across all 66 books. Consider downloading a backup first.',
+                () => {
+                    state.readMap = {};
+                    state.lastRead = null;
+                    saveProgress();
+                    if (state.activeBookId) {
+                        renderBookDetail();
+                    } else {
+                        updateDashboardStats();
+                        renderBooksList();
+                    }
+                    showToast('All reading progress reset');
+                }
+            );
+        }
+
+        /**
+         * Toast Feedback Message
+         */
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.textContent = msg;
+
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2400);
+        }
+
+        // Start App when DOM is ready
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
